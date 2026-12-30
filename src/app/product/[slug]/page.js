@@ -1,31 +1,57 @@
 import { products } from '../../../data/products';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import ProductActions from '../../ProductActions';
+import ProductCard from '../../ProductCard';
+import { SITE, abs, canonical, shareImages, toJsonLd } from '../../../data/site';
+
+
+const CATEGORY_LABELS = {
+  'ELF BAR VAPE': 'Elf Bar',
+  'AAOK VAPE': 'AAOK',
+  'IGET VAPE': 'IGET Vape',
+  'VAPE KITS': 'Vape Kits',
+  'TEREA': 'Terea',
+};
+
+function parseSpec(spec) {
+  const m = spec.match(/^([^:]{1,40}):\s*(.+)$/);
+  return m ? { key: m[1], value: m[2] } : { key: null, value: spec };
+}
 
 export async function generateMetadata({ params }) {
   const { slug } = await params;
   const product = products.find(p => p.slug === slug);
-  
+
   if (!product) {
     return {
-      title: "Product Not Found | Vape Shop Mumbai",
+      title: { absolute: "Product Not Found | Vape Shop Gurugram" },
     };
   }
-  
+
   // Extracting plain text from the description for the meta description
   // If the product doesn't have a specific description, use a generic one
-  const cleanDescription = product.description 
+  const cleanDescription = product.description
     ? product.description.substring(0, 150) + "..."
-    : `Buy ${product.title} online in Mumbai. Fast delivery, premium quality, and 100% authentic products. Order now on Vape Shop Mumbai.`;
+    : `Buy ${product.title} online in Gurugram. Fast delivery, premium quality, and 100% authentic products. Order now on Vape Shop Gurugram.`;
 
   return {
-    title: `${product.title} | Buy Online in Mumbai | Vape Shop Mumbai`,
+    title: `${product.title} | Buy Online in Gurugram`,
     description: cleanDescription,
+    keywords: `${product.title}, buy ${product.title} gurugram, ${product.title} gurgaon, ${product.category} gurugram, vape shop gurugram, vape store cyber city, vape shop cyber hub`,
+    alternates: canonical(`/product/${product.slug}`),
     openGraph: {
-      title: `${product.title} | Vape Shop Mumbai`,
+      title: `${product.title} | Vape Shop Gurugram`,
       description: cleanDescription,
-      images: [product.image],
+      url: abs(`/product/${product.slug}`),
+      images: shareImages([{ url: product.image, alt: product.title }]),
     },
+    twitter: {
+      card: "summary_large_image",
+      title: `${product.title} | Vape Shop Gurugram`,
+      description: cleanDescription,
+      images: shareImages([product.image]),
+    }
   };
 }
 
@@ -37,164 +63,193 @@ export default async function ProductPage({ params }) {
     notFound();
   }
 
-  // Get 2 random recommendations from the same category or all products
-  const recommendations = products.filter(p => p.slug !== slug).slice(0, 2);
+  // "Rs. 2,750.00" -> "2750" (ignore the dot in "Rs.")
+  const priceMatch = (product.price || '').match(/\d[\d,]*(?:\.\d+)?/);
+  const numericPrice = priceMatch ? priceMatch[0].replace(/,/g, '').replace(/\.0+$/, '') : '';
+  const productJsonLd = {
+    "@context": "https://schema.org/",
+    "@type": "Product",
+    "name": product.title,
+    "image": product.image.startsWith('/') ? product.image : '/' + product.image,
+    "description": product.description || `Buy ${product.title} in Gurugram. Fast delivery, 100% authentic products.`,
+    "brand": {
+      "@type": "Brand",
+      "name": product.category ? product.category.replace(" VAPE", "") : "Vape"
+    },
+    ...(numericPrice ? {
+      "offers": {
+        "@type": "Offer",
+        "priceCurrency": "INR",
+        "price": numericPrice,
+        "availability": "https://schema.org/InStock",
+        "seller": {
+          "@type": "Organization",
+          "name": SITE.name
+        }
+      }
+    } : {})
+  };
+
+  const categoryLabel = CATEGORY_LABELS[product.category] || product.category || 'Vapes';
+  const imageSrc = product.image.startsWith('/') ? product.image : '/' + product.image;
+  const specs = (product.specs || []).map(parseSpec);
+  const quickFacts = specs.filter(sp => sp.key !== 'Brand').slice(0, 4);
+  const paragraphs = (product.description || '').split('\n\n').filter(Boolean);
+
+  // Related products: same category first, then others
+  const related = [
+    ...products.filter(p => p.slug !== slug && p.category === product.category),
+    ...products.filter(p => p.slug !== slug && p.category !== product.category),
+  ].slice(0, 4);
+
+  const trust = [
+    { title: 'Express Delivery', text: 'Across Gurugram', icon: <><rect x="1" y="3" width="15" height="13" /><polygon points="16 8 20 8 23 11 23 16 16 16 16 8" /><circle cx="5.5" cy="18.5" r="2.5" /><circle cx="18.5" cy="18.5" r="2.5" /></> },
+    { title: '100% Authentic', text: 'Genuine products', icon: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" /><path d="m9 12 2 2 4-4" /></> },
+    { title: 'COD & UPI Payment', text: 'Pay at your door or by UPI', icon: <><rect x="2" y="6" width="20" height="12" rx="2" /><circle cx="12" cy="12" r="2.5" /><path d="M6 12h.01M18 12h.01" /></> },
+    { title: 'WhatsApp Support', text: '24/7 ordering help', icon: <path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z" /> },
+  ];
 
   return (
-    <main className="product-page-main">
-      <div className="container product-page-container">
-        {/* Left Column: Image */}
-        <div className="product-image-column">
-          <img src={product.image.startsWith('/') ? product.image : '/' + product.image} alt={product.title} />
+    <main className="pd-page">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: toJsonLd(productJsonLd) }}
+      />
+      <div className="pd-container">
+        <nav className="pd-breadcrumb" aria-label="Breadcrumb">
+          <Link href="/">Home</Link>
+          <span>/</span>
+          <Link href="/shop">Shop</Link>
+          <span>/</span>
+          <Link href={`/shop?category=${encodeURIComponent(product.category)}`}>{categoryLabel}</Link>
+          <span>/</span>
+          <span className="current">{product.title}</span>
+        </nav>
+
+        <div className="pd-grid">
+          {/* Left: image */}
+          <div className="pd-media">
+            <div className="pd-media-card">
+              <span className="pd-media-stock"><i></i>In Stock</span>
+              <img src={imageSrc} alt={product.title} />
+            </div>
+          </div>
+
+          {/* Right: details */}
+          <div className="pd-info">
+            <Link href={`/shop?category=${encodeURIComponent(product.category)}`} className="pd-cat">{categoryLabel}</Link>
+            <h1 className="pd-title">{product.title}</h1>
+
+            {quickFacts.length > 0 && (
+              <ul className="pd-facts">
+                {quickFacts.map((f, i) => (
+                  <li key={i}>
+                    {f.key ? <><span>{f.key}</span><strong>{f.value}</strong></> : <strong>{f.value}</strong>}
+                  </li>
+                ))}
+              </ul>
+            )}
+
+            <div className="pd-price-card">
+              <div>
+                <span className="pd-price-label">Price</span>
+                <span className="pd-price">{product.price}</span>
+              </div>
+              <span className="pd-ready">Ready to ship in Gurugram</span>
+            </div>
+
+            <ProductActions product={product} />
+
+            <div className="pd-trust">
+              {trust.map(t => (
+                <div key={t.title} className="pd-trust-item">
+                  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{t.icon}</svg>
+                  <div>
+                    <strong>{t.title}</strong>
+                    <span>{t.text}</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
-        {/* Right Column: Details */}
-        <div className="product-details-column">
-          <h1 className="product-page-title">{product.title}</h1>
-          <p className="product-page-price">{product.price}</p>
-          <hr className="product-divider" />
-          
-          <a href="https://wa.me/919394309383" className="product-whatsapp-btn" target="_blank" rel="noreferrer">
-            <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
-              <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/>
-            </svg>
-            Order on WhatsApp
-          </a>
-
-          <hr className="product-divider" />
-
-          {/* Accordions */}
-          <details className="product-accordion" open>
-            <summary>Product Description <span className="accordion-icon">+</span></summary>
-            <div className="accordion-content">
-              {product.description.split('\n\n').map((para, i) => (
+        {/* Details sections */}
+        <div className="pd-details">
+          <section className="pd-panel">
+            <h2>Product Description</h2>
+            <div className="pd-desc">
+              {paragraphs.map((para, i) => (
                 <p key={i}>{para}</p>
               ))}
             </div>
-          </details>
+          </section>
 
-          {product.specs && product.specs.length > 0 && (
-            <details className="product-accordion" open>
-              <summary>Specifications <span className="accordion-icon">+</span></summary>
-              <div className="accordion-content">
-                <ul className="product-specs-list">
-                  {product.specs.map((spec, i) => (
-                    <li key={i}>{spec}</li>
-                  ))}
-                </ul>
-              </div>
-            </details>
+          {specs.length > 0 && (
+            <section className="pd-panel">
+              <h2>Specifications</h2>
+              <dl className="pd-specs">
+                {specs.map((sp, i) => (
+                  <div key={i} className={`pd-spec-row ${sp.key ? '' : 'pd-spec-single'}`}>
+                    {sp.key ? (
+                      <>
+                        <dt>{sp.key}</dt>
+                        <dd>{sp.value}</dd>
+                      </>
+                    ) : (
+                      <dd>
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12" /></svg>
+                        {sp.value}
+                      </dd>
+                    )}
+                  </div>
+                ))}
+              </dl>
+            </section>
           )}
 
           {product.highlights && product.highlights.length > 0 && (
-            <details className="product-accordion" open>
-              <summary>Highlights <span className="accordion-icon">+</span></summary>
-              <div className="accordion-content">
-                <ul className="product-highlights-list">
-                  {product.highlights.map((h, i) => (
-                    <li key={i}>{h}</li>
-                  ))}
-                </ul>
-              </div>
-            </details>
+            <section className="pd-panel">
+              <h2>Highlights</h2>
+              <ul className="pd-highlights">
+                {product.highlights.map((h, i) => (
+                  <li key={i}>{h}</li>
+                ))}
+              </ul>
+            </section>
           )}
+        </div>
 
-          <details className="product-accordion">
-            <summary>Return Policy <span className="accordion-icon">+</span></summary>
-            <div className="accordion-content">
-              <p>We do not accept returns on disposable vapes or e-liquids due to health and safety regulations. If your device is defective upon arrival, please contact us within 24 hours.</p>
-            </div>
+        <div className="pd-policies">
+          <details className="pd-policy">
+            <summary>Return Policy <span aria-hidden="true">+</span></summary>
+            <p>We do not accept returns on disposable vapes, e-liquids or coils due to health and safety regulations. If your device is defective upon arrival, please contact us within 24 hours.</p>
           </details>
-
-          <details className="product-accordion">
-            <summary>Shipping Policy <span className="accordion-icon">+</span></summary>
-            <div className="accordion-content">
-              <p>Orders are processed within 24 hours. We offer fast shipping across Mumbai and standard shipping to other major cities.</p>
-            </div>
+          <details className="pd-policy">
+            <summary>Shipping Policy <span aria-hidden="true">+</span></summary>
+            <p>We offer 30-40 min express delivery across Gurugram, subject to your location and availability. Orders to other cities are processed within 24 hours.</p>
           </details>
-          
-          <details className="product-accordion">
-            <summary>Privacy Policy <span className="accordion-icon">+</span></summary>
-            <div className="accordion-content">
-              <p>Your privacy is important to us. We securely store your information and will never share your personal details with third parties without your explicit consent.</p>
-            </div>
+          <details className="pd-policy">
+            <summary>Privacy Policy <span aria-hidden="true">+</span></summary>
+            <p>Your privacy is important to us. We securely store your information and will never share your personal details with third parties without your explicit consent.</p>
           </details>
         </div>
+
+        {/* Related */}
+        {related.length > 0 && (
+          <section className="pd-related">
+            <div className="pd-related-head">
+              <span className="ab-kicker">More to Explore</span>
+              <h2 className="ab-h2">You May Also Like</h2>
+            </div>
+            <div className="shop-product-grid pd-related-grid">
+              {related.map(rec => (
+                <ProductCard key={rec.slug} product={rec} />
+              ))}
+            </div>
+          </section>
+        )}
       </div>
-
-      {/* Features Bar */}
-      <section className="features-bar">
-        <div className="container features-grid">
-          <div className="feature-item">
-            <div className="feature-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#e74c3c" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="1" y="3" width="15" height="13"></rect>
-                <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
-                <circle cx="5.5" cy="18.5" r="2.5"></circle>
-                <circle cx="18.5" cy="18.5" r="2.5"></circle>
-              </svg>
-            </div>
-            <h4>Free Shipping</h4>
-            <p>On each & every orders</p>
-          </div>
-          <div className="feature-item">
-            <div className="feature-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#e67e22" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="1 4 1 10 7 10"></polyline>
-                <polyline points="23 20 23 14 17 14"></polyline>
-                <path d="M20.49 9A9 9 0 0 0 5.64 5.64L1 10m22 4l-4.64 4.36A9 9 0 0 1 3.51 15"></path>
-              </svg>
-            </div>
-            <h4>Easy Returns</h4>
-            <p>Free returns until 7 days of delivery</p>
-          </div>
-          <div className="feature-item">
-            <div className="feature-icon">
-              <svg viewBox="0 0 24 24" fill="none" stroke="#3498db" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="5" width="18" height="14" rx="2" ry="2"></rect>
-                <line x1="3" y1="10" x2="21" y2="10"></line>
-                <path d="M7 15h.01M11 15h2"></path>
-                {/* Checkmark badge */}
-                <circle cx="19" cy="19" r="5" fill="#2ecc71" stroke="#2ecc71" />
-                <path d="M17 19l1.5 1.5 2.5-2.5" stroke="#fff" strokeWidth="2" />
-              </svg>
-            </div>
-            <h4>Secure Payment</h4>
-            <p>Safe and hassle free checkout</p>
-          </div>
-        </div>
-      </section>
-
-      {/* You may also like Section */}
-      <section className="category-section recommendations-section">
-        <div className="container">
-          <h2 className="section-title">You may also like</h2>
-          <div className="product-grid">
-            {recommendations.map(rec => (
-              <div key={rec.slug} className="product-card" style={{ display: 'flex', flexDirection: 'column' }}>
-                <Link href={`/product/${rec.slug}`} style={{ textDecoration: 'none', color: 'inherit', flexGrow: 1 }}>
-                  <div className="card-image-wrap">
-                    <img src={rec.image.startsWith('/') ? rec.image : '/' + rec.image} alt={rec.title} />
-                    <div className="card-overlay"><button className="quick-add-btn">QUICK ADD</button></div>
-                  </div>
-                  <div className="card-details">
-                    <h3 className="product-title">{rec.title}</h3>
-                    <p className="product-price">{rec.price}</p>
-                  </div>
-                </Link>
-                <div style={{ padding: '0 15px 15px' }}>
-                  <a href="https://wa.me/919394309383" target="_blank" rel="noreferrer" className="whatsapp-buy-btn">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style={{ marginRight: '8px' }}>
-                      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/>
-                    </svg>
-                    Buy on WhatsApp
-                  </a>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
     </main>
   );
 }

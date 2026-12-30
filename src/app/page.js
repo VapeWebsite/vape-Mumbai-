@@ -1,39 +1,38 @@
+import fs from 'fs';
+import path from 'path';
 import Link from 'next/link';
+import HeroImageSlider from './HeroImageSlider';
+import ProductCard from './ProductCard';
 import { products } from '../data/products';
+import { locations } from '../data/locations';
+import { canonical } from '../data/site';
 
 export const metadata = {
-  title: "Vape Shop Mumbai | #1 Store for Premium Disposable Vapes & Pods",
-  description: "Welcome to Vape Shop Mumbai. We offer the best disposable vapes, e-liquids, and nic salts with same-day delivery across Mumbai. Shop top brands like Elf Bar, IGET, and Terra.",
+  title: "Vape Shop Gurugram - 30-40 Min Express Vape Delivery Original Gurugram",
+  description: "Vape Shop Gurugram (Gurgaon) – original disposable vapes, vape kits and pods with 30-40 min express delivery to Cyber City, Cyber Hub, Golf Course Road, Sohna Road, MG Road and every sector. Elf Bar, AAOK, IGET, VOOPOO & Terea.",
+  alternates: canonical('/'),
 };
 
 export default function Home() {
+  // Hero images rotate automatically. A third image appears as soon as public/assets/hero-fruity.webp exists.
+  const heroImages = [
+    { src: '/assets/hero-products.webp', alt: 'Elf Bar Raya, VOOPOO Drag and VOOPOO Argus vape devices available in Gurugram' },
+    { src: '/assets/hero-lineup.webp', alt: 'Elf Bar FS18000, AAOK ABAC 80000, TEREA sticks and VOOPOO Drag vape kit available in Gurugram' },
+  ];
+  if (fs.existsSync(path.join(process.cwd(), 'public', 'assets', 'hero-fruity.webp'))) {
+    heroImages.push({ src: '/assets/hero-fruity.webp', alt: 'Elf Bar EP8000, Elf Bar FS18000 and VOOPOO Argus vapes available in Gurugram' });
+  }
+
   const elfBarProducts = products.filter(p => p.category === 'ELF BAR VAPE');
+  const aaokProducts = products.filter(p => p.category === 'AAOK VAPE');
   const igetProducts = products.filter(p => p.category === 'IGET VAPE');
-  const nicSaltsProducts = products.filter(p => p.category === 'NIC SALTS VAPE');
+  const kitProducts = products.filter(p => p.category === 'VAPE KITS');
+  const tereaProducts = products.filter(p => p.category === 'TEREA');
 
   const renderGrid = (items) => (
-    <div className="product-grid">
+    <div className="product-grid shop-product-grid">
       {items.map((product) => (
-        <div key={product.slug} className="product-card" style={{ display: 'flex', flexDirection: 'column' }}>
-          <Link href={`/product/${product.slug}`} style={{ textDecoration: 'none', color: 'inherit', flexGrow: 1 }}>
-            <div className="card-image-wrap">
-              <img src={product.image.startsWith('/') ? product.image : '/' + product.image} alt={product.title} />
-              <div className="card-overlay"><button className="quick-add-btn">QUICK ADD</button></div>
-            </div>
-            <div className="card-details">
-              <h3 className="product-title">{product.title}</h3>
-              <p className="product-price">{product.price}</p>
-            </div>
-          </Link>
-          <div style={{ padding: '0 15px 15px' }}>
-            <a href="https://wa.me/919394309383" target="_blank" rel="noreferrer" className="whatsapp-buy-btn">
-              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" style={{ marginRight: '8px' }}>
-                <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/>
-              </svg>
-              Buy on WhatsApp
-            </a>
-          </div>
-        </div>
+        <ProductCard key={product.slug} product={product} />
       ))}
     </div>
   );
@@ -41,8 +40,29 @@ export default function Home() {
   return (
     <main>
       {/* Hero Section */}
-      <section className="hero">
-        <img src="/assets/img_11.jpg" alt="Premium Vapes Background" className="hero-image" />
+      <section className="jp-hero">
+        <div className="jp-hero-smoke" aria-hidden="true"></div>
+        <div className="jp-hero-inner">
+          <div className="jp-hero-text">
+            <p className="jp-hero-kicker">Explore the Latest in</p>
+            <h1 className="jp-hero-title">
+              <span className="jp-hero-title-1">VAPING</span>
+              <span className="jp-hero-title-2">ESSENTIALS</span>
+            </h1>
+            <div className="jp-hero-swoosh" aria-hidden="true"></div>
+            <ul className="jp-hero-tags">
+              <li>Premium Vapes</li>
+              <li>Pods</li>
+              <li>Vape Kits</li>
+              <li>Accessories</li>
+            </ul>
+            <div className="jp-hero-cta">
+              <Link href="/shop" className="jp-hero-btn">SHOP NOW</Link>
+              <a href="https://wa.me/918569939231" target="_blank" rel="noreferrer" className="jp-hero-btn jp-hero-btn-ghost">ORDER ON WHATSAPP</a>
+            </div>
+          </div>
+          <HeroImageSlider images={heroImages} />
+        </div>
       </section>
 
       {/* Dual Angled Marquee Section */}
@@ -55,7 +75,7 @@ export default function Home() {
             <span className="marquee-item">◆</span>
             <span className="marquee-item">FAST SHIPPING 🚀</span>
             <span className="marquee-item">◆</span>
-            <span className="marquee-item">TRUSTED IN MUMBAI 📍</span>
+            <span className="marquee-item">TRUSTED IN GURUGRAM 📍</span>
             <span className="marquee-item">◆</span>
             {/* Duplicates for infinite scroll */}
             <span className="marquee-item">DISPOSABLE VAPES 🛒</span>
@@ -64,7 +84,7 @@ export default function Home() {
             <span className="marquee-item">◆</span>
             <span className="marquee-item">FAST SHIPPING 🚀</span>
             <span className="marquee-item">◆</span>
-            <span className="marquee-item">TRUSTED IN MUMBAI 📍</span>
+            <span className="marquee-item">TRUSTED IN GURUGRAM 📍</span>
             <span className="marquee-item">◆</span>
             <span className="marquee-item">DISPOSABLE VAPES 🛒</span>
             <span className="marquee-item">◆</span>
@@ -72,35 +92,35 @@ export default function Home() {
             <span className="marquee-item">◆</span>
             <span className="marquee-item">FAST SHIPPING 🚀</span>
             <span className="marquee-item">◆</span>
-            <span className="marquee-item">TRUSTED IN MUMBAI 📍</span>
+            <span className="marquee-item">TRUSTED IN GURUGRAM 📍</span>
             <span className="marquee-item">◆</span>
           </div>
         </div>
-        
+
         <div className="marquee-bar marquee-blue">
           <div className="marquee-content marquee-content-left">
-            <span className="marquee-item">48-HOUR DELIVERY ⚡</span>
+            <span className="marquee-item">30-40 MIN DELIVERY ⚡</span>
             <span className="marquee-item">◆</span>
-            <span className="marquee-item">SAME DAY DELIVERY 🚚</span>
+            <span className="marquee-item">EXPRESS DELIVERY 🚚</span>
             <span className="marquee-item">◆</span>
-            <span className="marquee-item">CASH ON DELIVERY 💵</span>
+            <span className="marquee-item">CASH ON DELIVERY & UPI 💵</span>
             <span className="marquee-item">◆</span>
             <span className="marquee-item">PREMIUM VAPES 💎</span>
             <span className="marquee-item">◆</span>
             {/* Duplicates for infinite scroll */}
-            <span className="marquee-item">48-HOUR DELIVERY ⚡</span>
+            <span className="marquee-item">30-40 MIN DELIVERY ⚡</span>
             <span className="marquee-item">◆</span>
-            <span className="marquee-item">SAME DAY DELIVERY 🚚</span>
+            <span className="marquee-item">EXPRESS DELIVERY 🚚</span>
             <span className="marquee-item">◆</span>
-            <span className="marquee-item">CASH ON DELIVERY 💵</span>
+            <span className="marquee-item">CASH ON DELIVERY & UPI 💵</span>
             <span className="marquee-item">◆</span>
             <span className="marquee-item">PREMIUM VAPES 💎</span>
             <span className="marquee-item">◆</span>
-            <span className="marquee-item">48-HOUR DELIVERY ⚡</span>
+            <span className="marquee-item">30-40 MIN DELIVERY ⚡</span>
             <span className="marquee-item">◆</span>
-            <span className="marquee-item">SAME DAY DELIVERY 🚚</span>
+            <span className="marquee-item">EXPRESS DELIVERY 🚚</span>
             <span className="marquee-item">◆</span>
-            <span className="marquee-item">CASH ON DELIVERY 💵</span>
+            <span className="marquee-item">CASH ON DELIVERY & UPI 💵</span>
             <span className="marquee-item">◆</span>
             <span className="marquee-item">PREMIUM VAPES 💎</span>
             <span className="marquee-item">◆</span>
@@ -111,7 +131,10 @@ export default function Home() {
       {/* Product Category Section: ELF BAR */}
       <section className="category-section">
         <div className="container">
-          <h2 className="section-title">ELF BAR VAPE</h2>
+          <div className="section-header-wrap">
+            <span className="section-badge-pill">PREMIUM DISPOSABLES</span>
+            <h2 className="section-title">ELF BAR VAPE</h2>
+          </div>
           {renderGrid(elfBarProducts)}
         </div>
       </section>
@@ -119,67 +142,176 @@ export default function Home() {
       {/* Top Collections Slider */}
       <section className="category-section collections-section">
         <div className="container">
-          <h2 className="section-title">TOP COLLECTIONS</h2>
+          <div className="section-header-wrap">
+            <span className="section-badge-pill">CATEGORIES</span>
+            <h2 className="section-title">TOP COLLECTIONS</h2>
+          </div>
           <div className="product-grid">
-            <div className="collection-card">
-              <img src="/assets/collection_elfbar.jpeg" alt="Elf Bar Collection" />
+            <Link href="/shop?category=ELF+BAR+VAPE" className="collection-card">
+              <img src="/assets/products/elf-bar-ice-king-pro-watermelon-ice.jpeg" alt="Elf Bar Collection" />
               <div className="collection-overlay">
                 <h3>Elf Bar</h3>
               </div>
-            </div>
-            <div className="collection-card">
-              <img src="/assets/collection_iget.jpeg" alt="IGET Vape Collection" />
+            </Link>
+            <Link href="/shop?category=AAOK+VAPE" className="collection-card">
+              <img src="/assets/products/aaok-90000-blue-razz-ice.jpeg" alt="AAOK Collection" />
+              <div className="collection-overlay">
+                <h3>AAOK</h3>
+              </div>
+            </Link>
+            <Link href="/shop?category=IGET+VAPE" className="collection-card">
+              <img src="/assets/products/iget-move-b50000-grape-ice-and-blackcurrant.jpeg" alt="IGET Vape Collection" />
               <div className="collection-overlay">
                 <h3>IGET Vape</h3>
               </div>
-            </div>
-            <div className="collection-card">
-              <img src="/assets/collection_nic_salts.jpeg" alt="Nic Salts Collection" />
+            </Link>
+            <Link href="/shop?category=VAPE+KITS" className="collection-card">
+              <img src="/assets/products/voopoo-drag-5-premium-vape-kit.jpeg" alt="Vape Kits Collection" />
               <div className="collection-overlay">
-                <h3>Nic Salts</h3>
+                <h3>Vape Kits</h3>
               </div>
-            </div>
-            <div className="collection-card">
-              <img src="/assets/collection_terra.jpeg" alt="Terra Collection" />
+            </Link>
+            <Link href="/shop?category=TEREA" className="collection-card">
+              <img src="/assets/products/terea-heated-tobacco-sticks.jpeg" alt="Terea Collection" />
               <div className="collection-overlay">
-                <h3>Terra</h3>
+                <h3>Terea</h3>
               </div>
-            </div>
+            </Link>
           </div>
         </div>
       </section>
 
-      {/* IGET VAPE Section */}
-      <section className="category-section">
-        <div className="container">
-          <h2 className="section-title">IGET VAPE</h2>
-          {renderGrid(igetProducts)}
-        </div>
-      </section>
+      {/* AAOK Section */}
+      {aaokProducts.length > 0 && (
+        <section className="category-section">
+          <div className="container">
+            <div className="section-header-wrap">
+              <span className="section-badge-pill">ULTRA HIGH PUFF</span>
+              <h2 className="section-title">AAOK VAPE</h2>
+            </div>
+            {renderGrid(aaokProducts)}
+          </div>
+        </section>
+      )}
 
-      {/* NIC SALTS VAPE Section */}
-      <section className="category-section">
-        <div className="container">
-          <h2 className="section-title">NIC SALTS VAPE</h2>
-          {renderGrid(nicSaltsProducts)}
-        </div>
-      </section>
+      {/* IGET VAPE Section */}
+      {igetProducts.length > 0 && (
+        <section className="category-section">
+          <div className="container">
+            <div className="section-header-wrap">
+              <span className="section-badge-pill">POPULAR VAPES</span>
+              <h2 className="section-title">IGET VAPE</h2>
+            </div>
+            {renderGrid(igetProducts)}
+          </div>
+        </section>
+      )}
+
+      {/* VAPE KITS Section */}
+      {kitProducts.length > 0 && (
+        <section className="category-section">
+          <div className="container">
+            <div className="section-header-wrap">
+              <span className="section-badge-pill">KITS, PODS & COILS</span>
+              <h2 className="section-title">VAPE KITS</h2>
+            </div>
+            {renderGrid(kitProducts)}
+          </div>
+        </section>
+      )}
+
+      {/* TEREA Section */}
+      {tereaProducts.length > 0 && (
+        <section className="category-section">
+          <div className="container">
+            <div className="section-header-wrap">
+              <span className="section-badge-pill">HEATED TOBACCO</span>
+              <h2 className="section-title">TEREA</h2>
+            </div>
+            {renderGrid(tereaProducts)}
+          </div>
+        </section>
+      )}
 
       {/* Content Sections */}
       <section className="info-section">
         <div className="container">
-          <h1 className="info-heading">Vape Shop Mumbai – Premium Disposable Vapes, Nic Salts & Vape Devices</h1>
-          <p className="info-text">Welcome to Vape Shop Mumbai, your trusted destination for premium vaping products in Mumbai. We offer an extensive collection of disposable vapes, pod systems, e-liquids, nic salts, and vape accessories from leading international brands. Whether you are a beginner or an experienced vaper, our store provides high-quality products to suit every preference.</p>
-          
-          <h2 className="info-heading">Why Choose Vape Shop Mumbai?</h2>
-          <ul className="info-list">
-            <li>Premium and authentic vape products.</li>
-            <li>Wide range of disposable vapes and vape kits.</li>
-            <li>Popular brands including Elf Bar, IGET, Terra, and more.</li>
-            <li>Competitive pricing on all products.</li>
-            <li>Fast and secure delivery across Mumbai.</li>
-            <li>Dedicated customer support for all enquiries.</li>
-          </ul>
+          <div className="info-card-container">
+            <div className="section-header-wrap">
+              <span className="section-badge-pill">ABOUT OUR STORE</span>
+              <h2 className="info-heading">Vape Shop Gurugram – Premium Disposable Vapes, Vape Kits & Pods</h2>
+            </div>
+            <p className="info-text">Welcome to Vape Shop Gurugram, your trusted vape store in Gurugram (Gurgaon), Haryana, delivering to Cyber City, Cyber Hub, Golf Course Road, Sohna Road, MG Road and every sector of the city. Our collection ranges from Elf Bar disposables (TE6000, EP8000, FS18000, Raya D3 Pro, Ice King Pro up to 40,000 puffs) and ultra high-puff AAOK devices (up to 90,000 puffs) to the IGET MOVE B50000 dual-flavour vape, VOOPOO Drag and Argus kits, Uwell Caliburn pods, coils and TEREA sticks for IQOS ILUMA. Whether you are a beginner or an experienced vaper, our store provides high-quality products to suit every preference.</p>
+
+            <div className="section-header-wrap" style={{ marginTop: '40px' }}>
+              <span className="section-badge-pill">OUR ADVANTAGES</span>
+              <h3 className="info-heading-sub">Why Choose Vape Shop Gurugram?</h3>
+            </div>
+            
+            <ul className="info-list">
+              <li>
+                <div className="info-icon-badge">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </div>
+                <span>Premium and 100% authentic vape products.</span>
+              </li>
+              <li>
+                <div className="info-icon-badge">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </div>
+                <span>Disposable vapes from 6,000 up to 90,000 puffs, plus vape kits, pods and coils.</span>
+              </li>
+              <li>
+                <div className="info-icon-badge">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </div>
+                <span>Popular brands including Elf Bar, AAOK, IGET, VOOPOO, Uwell and more.</span>
+              </li>
+              <li>
+                <div className="info-icon-badge">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </div>
+                <span>Competitive pricing on all products.</span>
+              </li>
+              <li>
+                <div className="info-icon-badge">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </div>
+                <span>Fast and secure express delivery across all of Gurugram.</span>
+              </li>
+              <li>
+                <div className="info-icon-badge">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                </div>
+                <span>Dedicated customer support for all enquiries.</span>
+              </li>
+            </ul>
+
+            <div className="section-header-wrap" style={{ marginTop: '40px' }}>
+              <span className="section-badge-pill">DELIVERY AREAS</span>
+              <h3 className="info-heading-sub">Vape Delivery Across Gurugram</h3>
+            </div>
+            <p className="info-text">Looking for a vape shop near you in Gurugram? We deliver to every major area of the city. Pick yours to see delivery details.</p>
+            <ul className="loc-area-links home-areas">
+              {locations.map((l) => (
+                <li key={l.slug}>
+                  <Link href={`/vape-shop/${l.slug}`}>Vape Shop {l.name}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
       </section>
     </main>
